@@ -32,4 +32,4 @@ jobs:
           gh-fallback-token: ${{ secrets.GH_PAT }}
           postman-access-token: ${{ steps.postman-token.outputs.token }}
           postman-team-id: ${{ steps.postman-token.outputs.team-id }}
-          github-token: ${{ github.token }}
+          github.token }}
