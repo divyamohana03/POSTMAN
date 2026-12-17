@@ -1,4 +1,5 @@
 $kind: http-request
+id: 1ef8ef0c-acd7-48ef-b2c7-51482f63303d
 description: |
   Initiates a refund for a previously captured payment transaction. The refund
   can be for the full amount or a partial amount. The refund status will be
@@ -28,6 +29,5 @@ body:
         "ticketNumber": "TKT-12345"
       }
     }
-settings: {}
 examples: ./.resources/Create a new refund.resources/examples
-order: 1000
+order: 2000
