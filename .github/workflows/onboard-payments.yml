@@ -11,6 +11,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.GH_PAT }}
 
       - id: postman-token
         uses: postman-cs/postman-resolve-service-token-action@v2
