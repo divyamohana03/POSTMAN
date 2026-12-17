@@ -22,7 +22,7 @@ jobs:
         uses: postman-cs/postman-api-onboarding-action@v3
         with:
           project-name: payment-refund-api
-          spec-url: https://raw.githubusercontent.com/yourname/cse-exercise/main/specs/payment-refund-api-openapi.yaml
+          spec-url: https://raw.githubusercontent.com//divyamohana03/POSTMAN/main/specs/payment-refund-api-openapi.yaml
           postman-region: us
           environments-json: '["prod","uat","qa","dev"]'
           postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
