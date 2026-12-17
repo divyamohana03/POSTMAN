@@ -20,8 +20,27 @@ description: |-
   x-pm-onboarding-content-receipt: {"schemaVersion":1,"algorithm":"sha256","digest":"a829cfa46a4867af8b64372ce8c01248ffc8de2a49bded3bdad85a7528ef4bc3"}
 variables:
   baseUrl: https://api.payments.example.com/v2
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      // postman-enterprise-automation: private-mock-auth-root
+      var privateMockApiKey = pm.variables.get('postmanPrivateMockApiKey');
+      var privateMockHost = '';
+      try {
+        var privateMockUrl = pm.variables.replaceIn(pm.request.url.toString());
+        privateMockHost = new URL(privateMockUrl).hostname;
+      } catch (error) {
+        console.warn('Could not resolve the request URL for private mock authentication; x-api-key was not added.');
+      }
+      var isPrivateMockHost = /(^|\.)mock\.pstmn\.io$/i.test(privateMockHost);
+      if (isPrivateMockHost && privateMockApiKey) {
+        pm.request.headers.upsert({ key: 'x-api-key', value: privateMockApiKey });
+      } else if (isPrivateMockHost) {
+        console.warn('This mock server is private. Set the postmanPrivateMockApiKey variable to a Postman API key with access to it, or the request returns 401.');
+      }
+    language: text/javascript
 auth:
-  - id: 6f4a0c07-88cd-4c06-bde7-26059adabd47
+  - id: ee655b05-d221-4403-ae00-dda3708cdef5
     type: oauth2
     name: oauth2 auth
     credentials:
