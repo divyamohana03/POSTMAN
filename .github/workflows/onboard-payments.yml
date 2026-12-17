@@ -27,6 +27,8 @@ jobs:
           spec-path: specs/payment-refund-api-openapi.yaml
           postman-region: us
           environments-json: '["prod","uat","qa","dev"]'
+          mock-visibility: private
+          mock-environment-enabled: true
           postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
           github-token: ${{ secrets.GH_PAT }}
           gh-fallback-token: ${{ secrets.GH_PAT }}
