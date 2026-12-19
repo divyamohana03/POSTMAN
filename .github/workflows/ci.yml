@@ -61,7 +61,7 @@ jobs:
           fi
       - name: Run Smoke Tests
         env:
-          CI_ENVIRONMENT: ${{ vars.CI_ENVIRONMENT || 'Production' }}
+          CI_ENVIRONMENT: ${{ vars.CI_ENVIRONMENT || 'Development' }}
           POSTMAN_SSL_CLIENT_PASSPHRASE: ${{ secrets.POSTMAN_SSL_CLIENT_PASSPHRASE }}
           POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
         run: |
@@ -83,7 +83,7 @@ jobs:
           "${CMD[@]}"
       - name: Run Contract Tests
         env:
-          CI_ENVIRONMENT: ${{ vars.CI_ENVIRONMENT || 'Production' }}
+          CI_ENVIRONMENT: ${{ vars.CI_ENVIRONMENT || 'Development' }}
           POSTMAN_SSL_CLIENT_PASSPHRASE: ${{ secrets.POSTMAN_SSL_CLIENT_PASSPHRASE }}
           POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
         run: |
