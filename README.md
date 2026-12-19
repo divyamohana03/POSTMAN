@@ -104,7 +104,7 @@ Operational consequence: a passing contract test only proves the service matches
 6	Smoke run: 0 successful requests	Empty baseUrl; OAuth needs a browser	See Findings 1 and 2	Customer supplies URLs and a headless credential strategy	Fig. 9
 7	"Error occurred while uploading collection run data" and exit code 1	Transient: a later run printed "Uploaded successfully" (the remaining exit code came from failed assertions)	Retried; not root-caused	Separate "tests failed" from "reporting failed" in alerts	log only
 8	Mocks panel empty in the desktop app	The API lists the mock; the panel did not	Verified through the API	Verify through the API, not only the UI	Fig. 8
-Credentials note. The service account github-actions has the Developer and Admin team roles (Fig. 5). I chose Admin to get unblocked quickly in a trial, which is more than a CI robot needs. For the customer I would find the minimum set by removing roles one at a time and rerunning. I have not tested the minimum set.
+Credentials note. The github-actions service account is assigned the Developer team role (Fig. 5). For the customer, the minimum required role set should be confirmed by removing permissions one at a time and rerunning the workflow.
 
 9. What the generated CI does, and why I would change it
 ci.yml is written by the repo-sync action. It runs on push to main, on pull requests, and every 6 hours. It installs the Postman CLI, logs in with the API key, resolves collection and environment IDs from .postman/resources.yaml, and runs the smoke collection and then the contract collection with --report-events. mTLS is already supported through optional base64 certificate secrets.
@@ -157,7 +157,9 @@ Fig. 2. Workflow rejected: duplicate github-token key. Fig. 2
 
 Fig. 4. Rerun failed closed with MOCK_NOT_PRIVATE (same mock ID as Fig. 3). Fig. 4
 
-Fig. 5. Service account roles (Developer and Admin). Fig. 5
+**Fig. 5. The github-actions service account is assigned the Developer team role.**
+
+![github-actions service account role](docs/screenshots/fig-5-service-account-role.png)
 
 Fig. 6. Workspace created by github-actions (Service account). Fig. 6
 
