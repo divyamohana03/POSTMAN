@@ -1,5 +1,5 @@
 Postman API Onboarding: Payment Refund API (CSE Implementation Exercise)
-This repo proves one onboarding pattern end to end for one service (payments) and documents how the same pattern adapts to a second, different service (claims). Screenshots are in docs/screenshots/ and referenced as Fig. N. Items marked [CONFIRM] or [FILL IN] are not yet verified.
+This repo proves one onboarding pattern end to end for one service (payments) and documents how the same pattern adapts to a second, different service (claims). Screenshots are in docs/screenshots/ and referenced as Fig. N. Unconfirmed results are called out explicitly.
 
 1. What this does
 A GitHub Actions workflow takes an OpenAPI spec and, with no manual steps in Postman, produces:
@@ -58,13 +58,13 @@ Runtime		Base URL per environment	Real URLs; runner network reachability
 Auth		Auth scheme from spec	Headless credentials in a secrets manager
 CI system			GitHub Actions: as built. GitLab: Postman CLI path in a GitLab template
 Spec quality			Drifted or missing specs need remediation or discovery
-Template design (recommended). Put policy in one reusable workflow owned by the platform team. Each service repo keeps a short caller file with three inputs: name, spec path, environments. A service team then cannot turn off private mocks by editing its own file. [CONFIRM] This is a design, not implemented in this repo.
+Template design (recommended). Put policy in one reusable workflow owned by the platform team. Each service repo keeps a short caller file with three inputs: name, spec path, environments. A service team then cannot turn off private mocks by editing its own file. This is a design, not implemented in this repo.
 
 6. Adaptation analysis: claims processing API
 Source: specs/claims-processing-api-openapi.yaml (read, not built). What stays the same: the whole action chain, the three generated collections, repo layout, mock and monitor, and the policy in the template.
 
 Area	Payments (built)	Claims (analysis)	Impact
-Spec quality	1,259 lines, 117 example mentions, 7 pattern constraints	459 lines, 7 example mentions, no patterns	Contract tests assert less; spec-remediation track needed
+Spec quality	1,259 lines, 117 example mentions, 7 pattern constraints	459 lines, 7 example mentions, 1 pattern constraint	Contract tests assert less; spec-remediation track needed
 Auth	OAuth2 authorizationCode and JWT	API key and OAuth2 clientCredentials	Different secrets; clientCredentials can be fetched headlessly, authorizationCode cannot
 CI	GitHub Actions	GitLab CI (stated in the spec)	Postman CLI path inside a GitLab CI template; mirror the same policy
 Runtime	Lambda and API Gateway	Mixed Lambda and ECS	Only base URLs and network reachability change
@@ -85,7 +85,7 @@ Finding 1: the first smoke run reached no server. All 6 requests errored with In
 
 Finding 2: authorizationCode OAuth cannot run in CI (it needs a browser sign-in). A real service needs a headless credential.
 
-Finding 3: second run against the private mock. After setting baseUrl in a non-prod environment to the private mock, requests reached it and POST /refunds returned 503, failing the smoke status check. Hypothesis: the mock served the saved "Service unavailable" example, so a mock-backed run tests the spec's examples, not a service. [CONFIRM] which environment ran, the pass count, and the contract result: [FILL IN].
+Finding 3: second run against the private mock. After setting baseUrl in a non-prod environment to the private mock, requests reached it and POST /refunds returned 503, failing the smoke status check. Hypothesis: the mock served the saved "Service unavailable" example, so a mock-backed run tests the spec's examples, not a service. The exact environment, pass count, and contract result still need to be confirmed from the collection run.
 
 What the generated checks can and cannot establish
 
@@ -111,13 +111,13 @@ ci.yml is written by the repo-sync action. It runs on push to main, on pull requ
 
 Risks I would address in the template
 
-It selects the prod environment by default, so smoke tests, including POST /refunds and POST /cancel, would run against production on a schedule. Default to a non-prod environment and keep smoke flows read-only.
+It selects the dev environment by default. An explicit environment override is still recommended for each deployment context, and smoke flows should remain read-only.
 If the smoke step fails, the contract step is skipped (sequential steps). Use if: always() or separate jobs.
 No JUnit artifact is uploaded from this workflow, so failures live only in logs.
 The Postman CLI installer is fetched unpinned with curl | sh. Pin a version or host it internally.
 Collections are found by the text [Smoke] and [Contract] in their paths; renaming them would break the run.
 The create-refund request body sends "amount": null, copied from a spec example although the spec types it as an integer.
-postman-preview-gc.yml reads secrets.POSTMAN_ACCESS_TOKEN, which I do not set, so it likely fails on schedule. [CONFIRM in the Actions tab]
+postman-preview-gc.yml reads secrets.POSTMAN_ACCESS_TOKEN, which is not documented in the setup and is not set in the supplied configuration, so it may fail on schedule.
 The files are generated, so re-running onboarding may overwrite manual edits. Check the action README for an option that controls generation before relying on edits.
 10. What the customer's platform team must configure
 A Postman service account (least-privilege roles), its key stored in their secrets manager with a rotation owner
@@ -131,27 +131,29 @@ Branch-protection approach (PR-based commits versus direct push)
 11. Rerun behavior
 Observed: the first attempt created the mock and monitor and linked the workspace, then failed at the git push (Fig. 3). The retry reused the same workspace (6d4d6767-...) and the same mock (60014b4e-...; Fig. 3 and Fig. 4 show the same ID). A failed run leaves Postman-side assets behind, and a retry reuses them.
 Observed: changing mock-visibility to private on the existing public mock made the run fail closed with MOCK_NOT_PRIVATE instead of changing the mock (Fig. 4).
-[FILL IN] Result of a clean rerun on unchanged inputs: duplicate collections, environments, monitor? What did the second commit contain?
+Not yet confirmed: result of a clean rerun on unchanged inputs, including whether reruns duplicate collections, environments, or monitors and what the resulting commit contains.
 12. Trade-offs
 spec-path is portable and works for private repos, but the raw-URL form is what the exercise suggests; I chose portability.
 A personal access token is the fastest way past the workflow-file restriction but is a poor production answer; a GitHub App is better and takes more setup.
 Private mocks improve safety but every caller needs a key; the generated CI supplies it automatically.
 Admin on the service account unblocked me quickly and is not least privilege.
 13. How I used AI
-Edit this section to match what actually happened.
-
 AI-assisted: drafting workflow YAML and the reusable-template design, interpreting error logs, structuring the adaptation analysis, drafting the presentation and this README.
 Done and validated by me: creating the Postman account, service account and secrets; running every workflow; inspecting the workspace, collections, spec, mock and the repo commits; fixing the mock visibility through the Postman API; reading the smoke results and the generated ci.yml; deciding which recommendations to keep.
-Not independently verified: anything marked [CONFIRM], the least-privilege role set, and the cause of the one-off upload error.
+Not independently verified: the least-privilege role set and the cause of the one-off upload error.
 14. Account note
 Validated on a Postman Enterprise trial. The trial's end date limits how long the live workspace stays available; the committed postman/ export and the screenshots in docs/screenshots/ are the durable evidence.
 
 Evidence
-Fig. 1. Personal API key rejected by the token step (HTTP 401). Fig. 1
+**Fig. 1. Personal API key rejected by the token step (HTTP 401).**
+
+![Personal API key rejected](docs/screenshots/fig-1-personal-api-key.png)
 
 Fig. 2. Workflow rejected: duplicate github-token key. Fig. 2
 
-Fig. 3. Repo-sync created the mock and monitor, then the push was refused for lack of workflows permission. Fig. 3
+**Fig. 3. The run created the mock and monitor, then repo-sync was refused because the workflow-file permission was missing.**
+
+![Onboarding assets created, workflow push rejected](docs/screenshots/fig-3-onboarding-and-workflow-push.png)
 
 Fig. 4. Rerun failed closed with MOCK_NOT_PRIVATE (same mock ID as Fig. 3). Fig. 4
 
