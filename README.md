@@ -61,17 +61,43 @@ Spec quality			Drifted or missing specs need remediation or discovery
 Template design (recommended). Put policy in one reusable workflow owned by the platform team. Each service repo keeps a short caller file with three inputs: name, spec path, environments. A service team then cannot turn off private mocks by editing its own file. This is a design, not implemented in this repo.
 
 6. Adaptation analysis: claims processing API
-Source: specs/claims-processing-api-openapi.yaml (read, not built). What stays the same: the whole action chain, the three generated collections, repo layout, mock and monitor, and the policy in the template.
 
-Area	Payments (built)	Claims (analysis)	Impact
-Spec quality	1,259 lines, 117 example mentions, 7 pattern constraints	459 lines, 7 example mentions, 1 pattern constraint	Contract tests assert less; spec-remediation track needed
-Auth	OAuth2 authorizationCode and JWT	API key and OAuth2 clientCredentials	Different secrets; clientCredentials can be fetched headlessly, authorizationCode cannot
-CI	GitHub Actions	GitLab CI (stated in the spec)	Postman CLI path inside a GitLab CI template; mirror the same policy
-Runtime	Lambda and API Gateway	Mixed Lambda and ECS	Only base URLs and network reachability change
-Servers	4 (prod, uat, qa, dev)	3 (prod, staging, dev)	Environment-list input changes
-Flow	Refund needs a captured transaction	File, adjudicate, settle in order; duplicate filing and double adjudication return 409	Smoke flow is not idempotent; use read-only flows in shared environments
-Example data	Static examples	incidentDate: "2026-02-15" against a 90-day filing rule	Examples age; static data can violate business rules
-What I would need from the platform team: claims base URLs per environment, API-key and OAuth client credentials in a secrets store, a GitLab runner image with the Postman CLI, CI variables, and test data (an active policy). The loan spec (JWT only, mTLS mentioned in its description, multipart document upload) would change base URLs, client certificates and the upload request, not the template.
+Source: [specs/claims-processing-api-openapi.yaml](specs/claims-processing-api-openapi.yaml), reviewed but not onboarded or run. This analysis is a proposed adaptation, not a claim that the generated assets or tests have been validated against a live claims service.
+
+### What stays the same
+
+- Keep the service onboarding record, spec-linked assets, environment model, ownership metadata, credential handling, and shared security policy.
+- Generate baseline, smoke, and contract collections from the OpenAPI definition, then review the generated requests and tests before using them. Exact generated output still needs a claims-specific trial.
+- Use private mocks for development of the collection flow if appropriate, but do not treat mock responses as evidence that the claims implementation passes.
+- Keep the same lifecycle: validate the spec, configure a non-production environment, run safe checks, review results with the service owner, and only then enable CI.
+
+### What changes for claims
+
+| Area | Payment-refund example | Claims spec | Adaptation |
+|---|---|---|---|
+| Spec and confidence | 1,259 lines, many request/response examples, 7 regex `pattern` constraints | 459 lines, one request-body `examples` block, no regex `pattern` constraints | Claims has less example and regex guidance (while retaining enums, formats, and `maxLength`). Treat generated contract coverage as provisional; review the spec against the running service. |
+| Authentication | OAuth2 authorization-code and JWT are declared | API key (`X-API-Key`) or OAuth2 client credentials are declared; `/health` is explicitly unauthenticated | Confirm which auth mode each real operation accepts. OpenAPI lists the two root security schemes as alternatives, not a requirement to send both. Store the API key or OAuth client credentials in the team's secret manager; request only needed scopes. |
+| CI/CD | GitHub Actions workflow in the example repo | The spec says the service deploys with GitLab CI | Preserve the Postman test policy, but do not copy the GitHub workflow unchanged. Run Postman CLI in the existing GitLab pipeline. Bootstrap/export/repo-sync also needs a GitLab-compatible path or an agreed platform-owned onboarding process. |
+| Servers and runtime | Four payment environments; Lambda/API Gateway | Production, staging, and development servers; mixed Lambda/ECS is stated | Map the three spec server roles to real internal endpoints and runner network routes. The spec does not map each endpoint to Lambda versus ECS, so confirm that with the service team. |
+| Business flow | Refund creation depends on a captured transaction | File claim → adjudicate → settle; filing duplicates and re-adjudicating can return 409 | These are state-changing operations, and settlement initiates payment. Keep them out of scheduled/shared-environment smoke tests. Use only dedicated synthetic test data with an approved reset/cleanup plan for an explicitly gated end-to-end test. |
+| Examples and rules | Refund examples also require business-valid transaction data | Filing requires an active policy and an incident within 90 days; the example date `2026-02-15` is outside that window as of 2026-12-19 | Replace the stale example with controlled, current test data before expecting a successful create-claim run. Avoid real claimant PII. |
+
+### Claims-specific validation before CI
+
+1. Have the claims API owner confirm the auth mode, OAuth scopes, status codes, response requirements, and business rules. In particular, reconcile the description's three lines of business with the `workers_comp` enum value, and confirm whether response properties should be required in the schemas.
+2. Start with `/health` as the safe shared-environment smoke check. Add authenticated read-only checks only after confirming their data exposure and access policy.
+3. If the team needs a write-flow test, provision an isolated non-production policy and synthetic claim, define how it is reset, and require an explicit opt-in/manual trigger. Do not schedule adjudication or settlement against shared or production data.
+4. Compare actual responses with the spec and track discrepancies as spec remediation. A contract pass only means the response matched the assertions derived from the current spec; it does not prove that the spec is correct.
+
+### What the platform team must provide
+
+- Real development/staging base URLs, network access from the GitLab runner to the relevant AWS services, and the service-to-runtime mapping.
+- A decision on API-key versus OAuth client-credentials auth per operation; API key, OAuth client ID/secret, token URL, required scopes, rotation owner, and a secret-manager-to-GitLab-variable integration.
+- A supported GitLab CI include/template or runner image with a pinned Postman CLI version, plus masked/protected variables and a way to publish test reports.
+- A claims service owner to approve spec corrections and safe test semantics; synthetic active-policy data, claim identifiers/data setup, and cleanup/reset support for any write tests.
+- Agreement that read-only checks are the scheduled default and that mutating tests are isolated, non-production, and opt-in.
+
+The reusable part is the Postman policy and service-onboarding contract—not necessarily one identical CI implementation. GitHub Actions services can use the existing GitHub workflow pattern; this claims service needs the same policy expressed in the platform team's GitLab conventions.
 
 7. What I validated, and what I found
 Verified
