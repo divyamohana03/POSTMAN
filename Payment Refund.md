@@ -81,11 +81,11 @@ Spec is in Spec Hub (OpenAPI 3.0.3, stored as JSON).
 Collections [Smoke], [Contract] and baseline exist; the smoke collection has refunds and health folders (Fig. 7).
 The mock exists. It was created public (isPublic: true); I made it private with PUT /mocks/{id} using the bare mock ID (the longer uid was rejected as not found). It now rejects unauthenticated calls (Fig. 10) and serves the spec's example data with a key (Fig. 11).
 The monitor was created disabled with a one-time run triggered (Fig. 3).
-Finding 1: the first smoke run reached no server. All 6 requests errored with Invalid URI "http:///..."; 0 bytes received; 18 of 18 assertions failed. Every environment exported with baseUrl: "" (Fig. 9), while the collection variable is https://api.payments.example.com/v2; the empty environment value appears to shadow the collection default. The generated assets are correct but do not yet know where the service lives.
+Finding 1: the first smoke run reached no server. All 6 requests errored with Invalid URI "http:///..."; 0 bytes received; 18 of 18 assertions failed. Every environment exported with baseUrl: "", while the collection variable is https://api.payments.example.com/v2; the empty environment value appears to shadow the collection default. The generated assets are correct but do not yet know where the service lives.
 
 Finding 2: authorizationCode OAuth cannot run in CI (it needs a browser sign-in). A real service needs a headless credential.
 
-Finding 3: second run against the private mock. After setting baseUrl in a non-prod environment to the private mock, requests reached it and POST /refunds returned 503, failing the smoke status check. Hypothesis: the mock served the saved "Service unavailable" example, so a mock-backed run tests the spec's examples, not a service. The exact environment, pass count, and contract result still need to be confirmed from the collection run.
+Finding 3: second run against the private mock. After setting the dev environment baseUrl to the private mock URL (Fig. 9), some requests passed, but the assertion test failed. The earlier run also reached POST /refunds and returned 503. Hypothesis: the mock served a saved example response, so a mock-backed run tests the spec's examples, not a live service. The exact pass and contract counts still need to be confirmed from the collection run.
 
 What the generated checks can and cannot establish
 
@@ -107,11 +107,11 @@ Operational consequence: a passing contract test only proves the service matches
 Credentials note. The github-actions service account is assigned the Developer team role (Fig. 5). For the customer, the minimum required role set should be confirmed by removing permissions one at a time and rerunning the workflow.
 
 9. What the generated CI does, and why I would change it
-ci.yml is written by the repo-sync action. It runs on push to main, on pull requests, and every 6 hours. It installs the Postman CLI, logs in with the API key, resolves collection and environment IDs from .postman/resources.yaml, and runs the smoke collection and then the contract collection with --report-events. mTLS is already supported through optional base64 certificate secrets.
+ci.yml is written by the repo-sync action. It runs on push to main, on pull requests, and every 6 hours. It installs the Postman CLI, logs in with the API key, resolves collection and environment IDs from .postman/resources.yaml, and runs the smoke collection and then the contract collection with --report-events. For testing, the workflow resolves and uses the dev environment rather than prod (Fig. 12). mTLS is already supported through optional base64 certificate secrets.
 
 Risks I would address in the template
 
-It selects the dev environment by default. An explicit environment override is still recommended for each deployment context, and smoke flows should remain read-only.
+The current testing configuration selects the dev environment instead of prod. Keep this explicit in the generated workflow and use a non-prod environment for scheduled tests; smoke flows should remain read-only.
 If the smoke step fails, the contract step is skipped (sequential steps). Use if: always() or separate jobs.
 No JUnit artifact is uploaded from this workflow, so failures live only in logs.
 The Postman CLI installer is fetched unpinned with curl | sh. Pin a version or host it internally.
@@ -167,8 +167,14 @@ Fig. 7. Generated collections in the workspace. Fig. 7
 
 Fig. 8. Mocks panel empty in the app although the API lists the mock. Fig. 8
 
-Fig. 9. Generated prod environment with an empty baseUrl. Fig. 9
+**Fig. 9. The dev environment was configured with the private mock URL.**
+
+![Dev environment configured with private mock URL](docs/screenshots/fig-9-dev-mock-url.png)
 
 Fig. 10. Private mock rejects an unauthenticated request. Fig. 10
 
 Fig. 11. Private mock serves the spec example when called with a key. Fig. 11
+
+**Fig. 12. CI workflow resolves the dev environment ID for test runs.**
+
+![CI workflow selecting the dev environment](docs/screenshots/fig-12-ci-dev-environment.png)
