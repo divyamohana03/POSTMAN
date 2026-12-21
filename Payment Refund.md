@@ -41,14 +41,20 @@ Activate a Postman Enterprise trial (the actions use features not on free plans)
 In Postman, create a service account and generate a key for it. A personal key is rejected by the token step (Fig. 1).
 In the GitHub repo, add secrets:
 POSTMAN_API_KEY: the service-account key
+<img width="1924" height="692" alt="image" src="https://github.com/user-attachments/assets/6103cf22-08ca-42cc-a160-a25963ac542e" />
+<img width="1848" height="802" alt="image" src="https://github.com/user-attachments/assets/ddeb4cdf-f4c4-4673-b555-be9e98e9ddae" />
+
 GH_PAT: fine-grained token on this repo with Contents, Workflows, Actions and Variables set to read and write
+
+<img width="1872" height="852" alt="image" src="https://github.com/user-attachments/assets/590d9640-9f59-42c0-8e7a-ecab2c3578dc" />
+
 In Settings, Actions, General, Workflow permissions, allow read and write.
 Commit specs/payment-refund-api-openapi.yaml to main.
 Run Onboard payment-refund-api from the Actions tab (workflow_dispatch).
 Validate (section 7). Do not trust the job colour.
 Never commit keys. Rotate any key that appears in a log or chat.
 
-5. Universal versus per-service
+6. Universal versus per-service
 Universal (same for every service)	Per-service input	Needs platform-team coordination
 Action chain	Token, bootstrap, repo-sync, tests		
 Generated assets	Workspace, spec, 3 collections, mock, monitor, CI		
@@ -60,7 +66,7 @@ CI system			GitHub Actions: as built. GitLab: Postman CLI path in a GitLab templ
 Spec quality			Drifted or missing specs need remediation or discovery
 Template design (recommended). Put policy in one reusable workflow owned by the platform team. Each service repo keeps a short caller file with three inputs: name, spec path, environments. A service team then cannot turn off private mocks by editing its own file. This is a design, not implemented in this repo.
 
-6. Adaptation analysis: claims processing API
+7. Adaptation analysis: claims processing API
 
 Source: [specs/claims-processing-api-openapi.yaml](specs/claims-processing-api-openapi.yaml), reviewed but not onboarded or run. This analysis is a proposed adaptation, not a claim that the generated assets or tests have been validated against a live claims service.
 
@@ -188,10 +194,14 @@ Fig. 4. Rerun failed closed with MOCK_NOT_PRIVATE (same mock ID as Fig. 3). Fig.
 ![github-actions service account role](docs/screenshots/fig-5-service-account-role.png)
 
 Fig. 6. Workspace created by github-actions (Service account). Fig. 6
+<img width="1848" height="802" alt="image" src="https://github.com/user-attachments/assets/02018db1-a340-4d5d-869a-214a22ccc64e" />
+
 
 Fig. 7. Generated collections in the workspace. Fig. 7
+<img width="1246" height="291" alt="image" src="https://github.com/user-attachments/assets/7ca2f5de-a790-48b7-aaa4-c7bf4b1b6996" />
 
-Fig. 8. Mocks panel empty in the app although the API lists the mock. Fig. 8
+
+Fig. 8. Mocks panel empty in the app although the API lists the mock.
 
 **Fig. 9. The dev environment was configured with the private mock URL.**
 
